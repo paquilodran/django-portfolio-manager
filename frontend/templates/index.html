@@ -1,0 +1,147 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Portafolio</title>
+    <!-- CSS Externo -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+</head>
+<body>
+
+<div class="container mt-5">
+    <div class="row mb-4">
+        <div class="col">
+            <h2 class="fw-bold text-dark">Dashboard de Portafolio</h2>
+            <p class="text-muted">Gestiona tus inversiones en acciones</p>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Formulario -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white py-3">
+                    <h5 class="card-title mb-0">Registrar Transacción</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div id="alert-container"></div>
+                    <form id="tx-form">
+                        <div class="mb-3">
+                            <label for="ticker" class="form-label fw-bold">Ticker</label>
+                            <input type="text" class="form-control" id="ticker" name="ticker" required style="text-transform: uppercase;" placeholder="Ej: AAPL">
+                        </div>
+                        <div class="mb-3">
+                            <label for="tipo_operacion" class="form-label fw-bold">Tipo de Operación</label>
+                            <select class="form-select" id="tipo_operacion" name="tipo_operacion" required>
+                                <option value="COMPRA">Compra</option>
+                                <option value="VENTA">Venta</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="cantidad" class="form-label fw-bold">Cantidad</label>
+                            <input type="number" class="form-control" id="cantidad" name="cantidad" step="0.0001" min="0.0001" required placeholder="Ej: 10">
+                        </div>
+                        <div class="mb-3">
+                            <label for="precio_unitario" class="form-label fw-bold">Precio Unitario (CLP)</label>
+                            <input type="number" class="form-control" id="precio_unitario" name="precio_unitario" step="any" min="0.01" required placeholder="Ej: 1500">
+                        </div>
+                        <div class="mb-4">
+                            <label for="fecha_operacion" class="form-label fw-bold">Fecha de Operación</label>
+                            <input type="datetime-local" class="form-control" id="fecha_operacion" name="fecha_operacion" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 py-2 fw-bold" id="btn-submit">
+                            <span class="spinner-border spinner-border-sm d-none me-2" role="status" aria-hidden="true" id="btn-spinner"></span>
+                            Guardar Transacción
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla Resumen -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-dark text-white py-3 d-flex justify-content-between align-items-center">
+                    <h5 class="card-title mb-0">Resumen del Portafolio</h5>
+                    <button class="btn btn-sm btn-outline-light" id="btn-refresh">Actualizar</button>
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0" id="portfolio-table">
+                            <thead class="table-light">
+                                <tr>
+                                    <th class="ps-4 py-3">Ticker</th>
+                                    <th class="text-end py-3">Cantidad Actual</th>
+                                    <th class="text-end py-3">Precio Promedio Compra</th>
+                                    <th class="text-end pe-4 py-3">Total Invertido</th>
+                                    <th class="text-center py-3">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-5">Cargando portafolio...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Edición de Transacciones -->
+<div class="modal fade" id="modal-edicion" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header bg-dark text-white">
+        <h5 class="modal-title">Historial de Transacciones: <span id="modal-ticker-name" class="fw-bold text-warning"></span></h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body bg-light">
+        <div id="modal-alert-container"></div>
+        
+        <!-- Renombrar Ticker -->
+        <div class="card mb-4 shadow-sm border-0">
+            <div class="card-body d-flex align-items-center">
+                <label class="fw-bold me-3">Renombrar Ticker globalmente:</label>
+                <input type="text" id="input-rename-ticker" class="form-control w-auto me-2" style="text-transform: uppercase;">
+                <button class="btn btn-primary fw-bold" id="btn-rename-ticker">Actualizar Nombre</button>
+            </div>
+        </div>
+
+        <!-- Tabla Transacciones -->
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="modal-tx-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Fecha</th>
+                                <th>Tipo</th>
+                                <th>Cantidad</th>
+                                <th>Precio (CLP)</th>
+                                <th class="text-center pe-3">Guardar / Eliminar</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Scripts Externos -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>
